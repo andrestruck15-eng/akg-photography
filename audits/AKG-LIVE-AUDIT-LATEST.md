@@ -1,11 +1,11 @@
 # AKG Photography — auditoría externa
 
-Comprobación UTC: 2026-12-03T08:02:31.848042+00:00
+Comprobación UTC: 2026-12-04T14:41:50.445542+00:00
 El informe muestra HTTP y HTML visible para el robot; no prueba indexación ni ejecución real de JavaScript.
 
 ## Publicación
 - Home HTTP: 200
-- Versión multipágina detectada: False
+- Versión multipágina detectada: True
 - Sitemap HTTP: 200
 - Número de URL en sitemap: 19
 - robots.txt HTTP: 200
@@ -43,14 +43,14 @@ El informe muestra HTTP y HTML visible para el robot; no prueba indexación ni e
 La prueba con Googlebot UA simula solo la cabecera; NO acredita acceso del Googlebot auténtico.
 | User-Agent | Método | HTTP | Content-Type | X-Robots-Tag | XML |
 |---|---|---:|---|---|---|
-| generic | GET | 200 | application/xml | — | 19 entries |
+| generic | GET | 200 | application/xml | — | 19 entries; 0 imágenes fuera de URL |
 | generic | HEAD | 200 | application/xml | — | n/a |
-| Googlebot UA | GET | 200 | application/xml | — | 19 entries |
+| Googlebot UA | GET | 200 | application/xml | — | 19 entries; 0 imágenes fuera de URL |
 | Googlebot UA | HEAD | 200 | application/xml | — | n/a |
 
 ## Interpretación
 - Filas con comprobación incompleta o problema técnico: 0
 - HTTP 429 puede ser bloqueo temporal de robots, no caída.
-- Confirmar despliegue Cloudflare desde carpeta public si la home no enlaza site.js.
+- Confirmar despliegue Cloudflare desde carpeta public si falta el script activo.
 - Comprobar el estado de indexación de las URL en Google Search Console.
 - Analítica solo se activa con consentimiento; confirmar eventos en GA4 Tiempo real.
