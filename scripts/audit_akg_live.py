@@ -7,7 +7,7 @@ import xml.etree.ElementTree as ET
 import time
 
 HOST="https://akg-photography.pages.dev"
-URLS=["/","/robots.txt","/sitemap.xml","/assets/site.js","/assets/style.css",
+URLS=["/","/robots.txt","/sitemap.xml","/assets/site.js","/assets/akg-site-20261014.js","/assets/style.css",
 "/fotografia-inmobiliaria-valencia/","/fotografia-apartamentos-turisticos-valencia/",
 "/fotografia-hoteles-valencia/","/fotografia-para-inmobiliarias/",
 "/fotografo-inmobiliario-sagunto/","/fotografia-inmobiliaria-castellon/",
@@ -44,7 +44,11 @@ for path in URLS:
     data[path]=fetch(path)
     print(path,data[path][0],flush=True)
 
-home=data["/"][1];js=data["/assets/site.js"][1]
+home=data["/"][1]
+active_script="/assets/akg-site-20261014.js" if "/assets/akg-site-20261014.js" in home else "/assets/site.js"
+js=data[active_script][1]
+script_linked=active_script in home
+multipage="/fotografia-inmobiliaria-valencia/" in home and "/contacto/" in home
 sitemap=data["/sitemap.xml"][1]
 try:urls=[e.text for e in ET.fromstring(sitemap).findall(".//{http://www.sitemaps.org/schemas/sitemap/0.9}url/{http://www.sitemaps.org/schemas/sitemap/0.9}loc") if e.text]
 except ET.ParseError:urls=[]
@@ -57,7 +61,7 @@ report=[
 "",
 "## Publicación",
 "- Home HTTP: "+str(data["/"][0]),
-"- Versión multipágina detectada: "+str("/assets/site.js" in home),
+"- Versión multipágina detectada: "+str(multipage),
 "- Sitemap HTTP: "+str(data["/sitemap.xml"][0]),
 "- Número de URL en sitemap: "+str(len(urls)),
 "- robots.txt HTTP: "+str(data["/robots.txt"][0]),
@@ -110,9 +114,11 @@ def sitemap_diagnostic(agent, method):
             parsed = "n/a"
             if method == "GET":
                 try:
-                    parsed = str(len(ET.fromstring(body).findall(
+                    root = ET.fromstring(body)
+                    misplaced = len(root.findall("{http://www.google.com/schemas/sitemap-image/1.1}image"))
+                    parsed = str(len(root.findall(
                         ".//{http://www.sitemaps.org/schemas/sitemap/0.9}url"
-                    ))) + " entries"
+                    ))) + " entries; " + str(misplaced) + " imágenes fuera de URL"
                 except ET.ParseError as err:
                     parsed = "XML parse error: " + str(err)
             return {
@@ -152,7 +158,7 @@ for label, user_agent in agents:
 
 report+=["","## Interpretación",f"- Filas con comprobación incompleta o problema técnico: {anomalies}",
 "- HTTP 429 puede ser bloqueo temporal de robots, no caída.",
-"- Confirmar despliegue Cloudflare desde carpeta public si la home no enlaza site.js.",
+"- Confirmar despliegue Cloudflare desde carpeta public si falta el script activo.",
 "- Comprobar el estado de indexación de las URL en Google Search Console.",
 "- Analítica solo se activa con consentimiento; confirmar eventos en GA4 Tiempo real.",
 ]
