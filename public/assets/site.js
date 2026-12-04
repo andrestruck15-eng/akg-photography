@@ -7,10 +7,11 @@ window.dataLayer=window.dataLayer||[];
 function gtag(){dataLayer.push(arguments);}
 
 function loadAnalytics(){
-  if(analyticsEnabled) return;
+  if(analyticsEnabled || internalTest) return;
+  window['ga-disable-'+GA_ID]=false;
   analyticsEnabled=true;
   gtag('js',new Date());
-  gtag('config',GA_ID,{anonymize_ip:true});
+  gtag('config',GA_ID,{anonymize_ip:true,allow_google_signals:false,allow_ad_personalization_signals:false,page_location:location.origin+location.pathname});
   const gaScript=document.createElement('script');
   gaScript.async=true;
   gaScript.src='https://www.googletagmanager.com/gtag/js?id='+encodeURIComponent(GA_ID);
@@ -18,6 +19,8 @@ function loadAnalytics(){
 }
 
 function clearAnalyticsCookies(){
+  window['ga-disable-'+GA_ID]=true;
+  analyticsEnabled=false;
   document.cookie.split(';').forEach(raw=>{
     const name=raw.split('=')[0].trim();
     if(name==='_ga' || name.startsWith('_ga_')){
@@ -51,9 +54,11 @@ function cookieBanner(){
     el.remove();
   });
   el.querySelector('[data-cookie-reject]').addEventListener('click',()=>{
+    const wasEnabled=analyticsEnabled;
     setConsent('rejected');
     clearAnalyticsCookies();
     el.remove();
+    if(wasEnabled) location.reload();
   });
   return el;
 }
@@ -66,7 +71,7 @@ function openCookieSettings(){
 
 const consent=getConsent();
 if(internalTest){
-  clearAnalyticsCookies();
+  window['ga-disable-'+GA_ID]=true;
 }else if(consent==='accepted') loadAnalytics();
 else if(consent==='rejected') clearAnalyticsCookies();
 else cookieBanner();
@@ -82,9 +87,10 @@ document.addEventListener('click',e=>{
   const a=e.target.closest('a');
   if(!a || !analyticsEnabled) return;
   const href=a.getAttribute('href')||'';
-  if(href.startsWith('https://wa.me/')) gtag('event','whatsapp_click',{link_url:a.href,link_text:(a.textContent||'').trim(),page_location:window.location.href});
-  else if(href.startsWith('tel:')) gtag('event','phone_click',{link_url:a.href,link_text:(a.textContent||'').trim(),page_location:window.location.href});
-  else if(href==='/contacto/' || /presupuesto/i.test((a.textContent||''))) gtag('event','quote_click',{link_url:a.href,link_text:(a.textContent||'').trim(),page_location:window.location.href});
+  if(href.startsWith('https://wa.me/')) gtag('event','whatsapp_click',{link_url:a.href.split('?')[0],link_text:(a.textContent||'').trim(),page_location:location.origin+location.pathname});
+  else if(href.startsWith('tel:')) gtag('event','phone_click',{link_url:a.href.split('?')[0],link_text:(a.textContent||'').trim(),page_location:location.origin+location.pathname});
+  else if(href.startsWith('mailto:')) gtag('event','email_click',{link_text:(a.textContent||'').trim(),page_location:location.origin+location.pathname});
+  else if(href==='/contacto/' || /presupuesto/i.test((a.textContent||''))) gtag('event','quote_click',{link_url:a.href.split('?')[0],link_text:(a.textContent||'').trim(),page_location:location.origin+location.pathname});
 });
 
 const m=document.getElementById('menuBtn'),n=document.getElementById('navLinks');
@@ -103,6 +109,8 @@ document.querySelectorAll('[data-year]').forEach(e=>e.textContent=new Date().get
 // Lead form: build WhatsApp draft locally without storing form responses.
 const quickQuote=document.getElementById('akgQuickQuote');
 if(quickQuote){
+  const submit=quickQuote.querySelector('button[type="submit"]');
+  if(submit) submit.disabled=false;
   quickQuote.addEventListener('submit',event=>{
     event.preventDefault();
     if(!quickQuote.reportValidity()) return;
@@ -111,7 +119,10 @@ if(quickQuote){
     const size=quickQuote.elements.namedItem('tamano').value.trim();
     if(!type || !town) return;
     const message='Hola AKG Photography. Quiero un presupuesto de fotografía.\nTipo de proyecto: '+type+'\nMunicipio: '+town+'\nTamaño: '+size+'\n¿Podéis confirmar disponibilidad, alcance y precio?';
-    if(analyticsEnabled) gtag('event','quote_submit',{form_id:'akgQuickQuote',page_location:window.location.href});
+    if(analyticsEnabled){
+      gtag('event','quote_submit',{form_id:'akgQuickQuote',page_location:location.origin+location.pathname});
+      gtag('event','whatsapp_click',{link_url:'https://wa.me/34691357701',link_text:'Presupuesto rápido',page_location:location.origin+location.pathname});
+    }
     window.location.assign('https://wa.me/34691357701?text='+encodeURIComponent(message));
   });
 }
