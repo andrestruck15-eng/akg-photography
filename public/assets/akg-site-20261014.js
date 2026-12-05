@@ -6,12 +6,31 @@ let analyticsEnabled=false;
 window.dataLayer=window.dataLayer||[];
 function gtag(){dataLayer.push(arguments);}
 
+// Only known campaign labels are forwarded; arbitrary URL values may contain personal data.
+function analyticsPageLocation(){
+  const url=new URL(location.origin+location.pathname);
+  const incoming=new URLSearchParams(location.search);
+  const allowed={
+    utm_source:['google','bing','instagram','facebook','linkedin','tiktok','newsletter','whatsapp'],
+    utm_medium:['organic','social','referral','email','cpc','paid_social'],
+    utm_campaign:['akg','portfolio','fotografia_inmobiliaria','fotografia-inmobiliaria']
+  };
+  Object.entries(allowed).forEach(([key,values])=>{
+    const value=(incoming.get(key)||'').toLowerCase();
+    if(values.includes(value)) url.searchParams.set(key,value);
+  });
+  return url.href;
+}
+function analyticsReferrer(){
+  try{return document.referrer ? new URL(document.referrer).origin : '';}catch(_){return '';}
+}
+
 function loadAnalytics(){
   if(analyticsEnabled || internalTest) return;
   window['ga-disable-'+GA_ID]=false;
   analyticsEnabled=true;
   gtag('js',new Date());
-  gtag('config',GA_ID,{anonymize_ip:true,allow_google_signals:false,allow_ad_personalization_signals:false,page_location:location.origin+location.pathname});
+  gtag('config',GA_ID,{anonymize_ip:true,allow_google_signals:false,allow_ad_personalization_signals:false,page_location:analyticsPageLocation(),page_referrer:analyticsReferrer()});
   const gaScript=document.createElement('script');
   gaScript.async=true;
   gaScript.src='https://www.googletagmanager.com/gtag/js?id='+encodeURIComponent(GA_ID);
