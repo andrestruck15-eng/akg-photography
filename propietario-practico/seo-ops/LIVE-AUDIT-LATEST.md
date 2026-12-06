@@ -1,6 +1,6 @@
 # Live audit — Propietario Práctico
 
-Generado: 2026-12-05T14:29:24.642747+00:00
+Generado: 2026-12-06T14:30:18.161830+00:00
 
 Este informe comprueba el HTML público. No acredita indexación en Google,
 conversiones GA4, ni la apariencia final en pantalla.
