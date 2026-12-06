@@ -13,7 +13,7 @@ function analyticsPageLocation(){
   const allowed={
     utm_source:['google','bing','instagram','facebook','linkedin','tiktok','newsletter','whatsapp'],
     utm_medium:['organic','social','referral','email','cpc','paid_social'],
-    utm_campaign:['akg','portfolio','fotografia_inmobiliaria','fotografia-inmobiliaria']
+    utm_campaign:['akg','portfolio','fotografia_inmobiliaria','fotografia-inmobiliaria','google_business_profile']
   };
   Object.entries(allowed).forEach(([key,values])=>{
     const value=(incoming.get(key)||'').toLowerCase();
