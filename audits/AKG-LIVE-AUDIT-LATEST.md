@@ -1,6 +1,6 @@
 # AKG Photography — auditoría externa
 
-Comprobación UTC: 2026-12-05T15:52:08.046677+00:00
+Comprobación UTC: 2026-12-06T15:53:54.980636+00:00
 El informe muestra HTTP y HTML visible para el robot; no prueba indexación ni ejecución real de JavaScript.
 
 ## Publicación
@@ -30,8 +30,8 @@ El informe muestra HTTP y HTML visible para el robot; no prueba indexación ni e
 ## Mejoras de contenidos (13-10-2026)
 - Apartamentos turísticos: checklist y orden de fotos: True
 - Hoteles: planificación por canal y checklist presupuesto: True
-- Sitemap con lastmod apartamentos: True
-- Sitemap con lastmod hoteles: True
+- Sitemap con lastmod apartamentos: False
+- Sitemap con lastmod hoteles: False
 
 ## Publicación de mejoras locales (13-10-2026)
 - Castellón: ampliación contextual activa: True
