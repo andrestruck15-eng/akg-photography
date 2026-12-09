@@ -1,16 +1,16 @@
 # Live audit — Propietario Práctico
 
-Generado: 2026-12-08T16:52:27.316659+00:00
+Generado: 2026-12-09T19:05:23.869529+00:00
 
 Este informe comprueba el HTML público. No acredita indexación en Google,
 conversiones GA4, ni la apariencia final en pantalla.
 
 ## Disponibilidad y descubrimiento
 - Inicio HTTP: 200
-- robots.txt HTTP: 200
+- robots.txt HTTP: 404
 - sitemap.xml HTTP: 200
-- robots declara sitemap: sí
-- robots permite raíz: sí
+- robots declara sitemap: NO
+- robots permite raíz: revisar
 - Artículos en sitemap leído: 14
 - Artículos esperados por lista de auditoría: 14
 - URLs auditadas ausentes del sitemap: ninguna
@@ -29,42 +29,40 @@ conversiones GA4, ni la apariencia final en pantalla.
 
 | URL | HTTP | Canonical | H1 | Meta (car.) | Enlaces a artículos desde cuerpo | Enlaces AKG desde cuerpo |
 |---|---:|:---:|---:|---:|---:|---:|
-| /2026/09/precio-de-fotografo-inmobiliario-en.html | 200 | sí | 1 | 0 | 0 | 1 |
-| /2026/09/checklist-para-preparar-una-vivienda.html | 429 | sin comprobar | — | — | — | — |
+| /2026/09/precio-de-fotografo-inmobiliario-en.html | 429 | sin comprobar | — | — | — | — |
+| /2026/09/checklist-para-preparar-una-vivienda.html | 200 | sí | 1 | 0 | 0 | 1 |
 | /2026/09/cerradura-inteligente-para-airbnb-en.html | 429 | sin comprobar | — | — | — | — |
 | /2026/09/fotografia-para-airbnb-en-valencia-que.html | 429 | sin comprobar | — | — | — | — |
-| /2026/09/como-mejorar-un-anuncio-de-airbnb-guia.html | 200 | sí | 1 | 0 | 0 | 1 |
-| /2026/09/fotos-para-airbnb-y-booking-guia-para.html | 429 | sin comprobar | — | — | — | — |
+| /2026/09/como-mejorar-un-anuncio-de-airbnb-guia.html | 429 | sin comprobar | — | — | — | — |
+| /2026/09/fotos-para-airbnb-y-booking-guia-para.html | 200 | sí | 1 | 0 | 0 | 1 |
 | /2026/09/fotografia-inmobiliaria-con-movil-guia.html | 200 | sí | 1 | 0 | 0 | 1 |
-| /2026/09/que-comprar-para-preparar-un-piso-para.html | 200 | sí | 1 | 0 | 0 | 1 |
+| /2026/09/que-comprar-para-preparar-un-piso-para.html | 429 | sin comprobar | — | — | — | — |
 | /2026/09/como-fotografiar-un-apartamento-pequeno.html | 200 | sí | 1 | 0 | 0 | 1 |
 | /2026/09/10-errores-en-fotografia-inmobiliaria.html | 200 | sí | 1 | 0 | 0 | 1 |
-| /2026/09/caja-de-llaves-o-cerradura-inteligente.html | 429 | sin comprobar | — | — | — | — |
+| /2026/09/caja-de-llaves-o-cerradura-inteligente.html | 200 | sí | 1 | 0 | 0 | 1 |
 | /2026/09/home-staging-barato-mejorar-una.html | 200 | sí | 1 | 0 | 0 | 1 |
-| /2026/09/como-hacer-fotos-de-un-piso-para-vender.html | 200 | sí | 1 | 0 | 0 | 1 |
-| /2026/09/como-preparar-piso-para-alquilar.html | 200 | sí | 1 | 138 | 6 | 1 |
+| /2026/09/como-hacer-fotos-de-un-piso-para-vender.html | 429 | sin comprobar | — | — | — | — |
+| /2026/09/como-preparar-piso-para-alquilar.html | 429 | sin comprobar | — | — | — | — |
 
 ## Pendientes y alertas
 - Alertas HTTP distintas de 429, canonical o noindex: 0
-- Comprobaciones inconclusas por HTTP 429: 5
-- Artículos sin meta description ENTRE LOS VERIFICADOS (HTTP 200): 8
-  - /2026/09/precio-de-fotografo-inmobiliario-en.html
-  - /2026/09/como-mejorar-un-anuncio-de-airbnb-guia.html
+- Comprobaciones inconclusas por HTTP 429: 7
+- Artículos sin meta description ENTRE LOS VERIFICADOS (HTTP 200): 7
+  - /2026/09/checklist-para-preparar-una-vivienda.html
+  - /2026/09/fotos-para-airbnb-y-booking-guia-para.html
   - /2026/09/fotografia-inmobiliaria-con-movil-guia.html
-  - /2026/09/que-comprar-para-preparar-un-piso-para.html
   - /2026/09/como-fotografiar-un-apartamento-pequeno.html
   - /2026/09/10-errores-en-fotografia-inmobiliaria.html
+  - /2026/09/caja-de-llaves-o-cerradura-inteligente.html
   - /2026/09/home-staging-barato-mejorar-una.html
-  - /2026/09/como-hacer-fotos-de-un-piso-para-vender.html
-- Artículos con menos de 3 enlaces contextuales ENTRE LOS VERIFICADOS: 8
-  - /2026/09/precio-de-fotografo-inmobiliario-en.html
-  - /2026/09/como-mejorar-un-anuncio-de-airbnb-guia.html
+- Artículos con menos de 3 enlaces contextuales ENTRE LOS VERIFICADOS: 7
+  - /2026/09/checklist-para-preparar-una-vivienda.html
+  - /2026/09/fotos-para-airbnb-y-booking-guia-para.html
   - /2026/09/fotografia-inmobiliaria-con-movil-guia.html
-  - /2026/09/que-comprar-para-preparar-un-piso-para.html
   - /2026/09/como-fotografiar-un-apartamento-pequeno.html
   - /2026/09/10-errores-en-fotografia-inmobiliaria.html
+  - /2026/09/caja-de-llaves-o-cerradura-inteligente.html
   - /2026/09/home-staging-barato-mejorar-una.html
-  - /2026/09/como-hacer-fotos-de-un-piso-para-vender.html
 
 ### Límites de este control
 - Un HTTP 429 aislado puede ser rate limiting; no debe tratarse automáticamente como caída.
