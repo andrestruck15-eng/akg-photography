@@ -1,4 +1,4 @@
 User-agent: *
 Allow: /
 
-Sitemap: https://akg-photography.pages.dev/sitemap.xml
+Sitemap: https://akgfotografia.com/sitemap.xml

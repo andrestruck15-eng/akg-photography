@@ -6,20 +6,23 @@ from urllib.error import URLError, HTTPError
 import xml.etree.ElementTree as ET
 import time
 
-HOST="https://akg-photography.pages.dev"
-URLS=["/","/robots.txt","/sitemap.xml","/assets/site.js","/assets/akg-site-20261014.js","/assets/style.css",
-"/fotografia-inmobiliaria-valencia/","/fotografia-apartamentos-turisticos-valencia/",
-"/fotografia-hoteles-valencia/","/fotografia-para-inmobiliarias/",
-"/fotografo-inmobiliario-sagunto/","/fotografia-inmobiliaria-castellon/",
-"/portfolio/","/contacto/","/public/index.html"]
+HOST="https://akgfotografia.com"
+OLD_HOST="https://akg-photography.pages.dev"
+SITEMAP_NS="{http://www.sitemaps.org/schemas/sitemap/0.9}"
+PUBLIC=Path(__file__).resolve().parents[1]/"public"
+PAGES=sorted("/"+p.relative_to(PUBLIC).as_posix().removesuffix("index.html")
+             for p in PUBLIC.rglob("index.html"))
+URLS=PAGES+["/robots.txt","/sitemap.xml","/assets/site.js","/assets/akg-site-20261014.js","/assets/style.css"]
 
 class HTMLAudit(HTMLParser):
     def __init__(self):
         super().__init__()
         self.title="";self.description="";self.canonical="";self.h1=0;self.robots=""
         self.in_title=False
+        self.scripts=[]
     def handle_starttag(self,tag,attrs):
         a=dict(attrs)
+        if tag=="script" and a.get("src"): self.scripts.append(a["src"])
         if tag=="title":self.in_title=True
         if tag=="h1":self.h1+=1
         if tag=="meta" and a.get("name")=="description":self.description=a.get("content","")
@@ -30,11 +33,13 @@ class HTMLAudit(HTMLParser):
     def handle_data(self,s):
         if self.in_title:self.title+=s
 
-def fetch(path):
+def fetch(path, host=HOST, target=None):
     time.sleep(1)
-    req=Request(HOST+path,headers={"User-Agent":"Mozilla/5.0 (compatible; AKGSiteAudit/1.0)"})
+    req=Request(host+path,headers={"User-Agent":"Mozilla/5.0 (compatible; AKGSiteAudit/1.0)"})
     try:
         with urlopen(req,timeout=15) as r:
+            if target and r.geturl()!=target:
+                return 0,""
             return r.status,r.read(1000000).decode("utf-8","replace")
     except HTTPError as e:return e.code,""
     except (URLError,TimeoutError) as e:return 0,str(e)
@@ -45,13 +50,35 @@ for path in URLS:
     print(path,data[path][0],flush=True)
 
 home=data["/"][1]
-active_script="/assets/akg-site-20261014.js" if "/assets/akg-site-20261014.js" in home else "/assets/site.js"
-js=data[active_script][1]
-script_linked=active_script in home
+home_info=HTMLAudit()
+home_info.feed(home)
+active_script=next((src for src in home_info.scripts if src.split("?")[0] in
+                    ("/assets/akg-site-20261014.js", "/assets/site.js")), "")
+script_linked=bool(active_script)
+script_result=(data.get(active_script) or fetch(active_script)) if script_linked else (0,"")
+js=script_result[1]
+legacy_status,legacy_content=fetch("/contacto/", host=OLD_HOST, target=HOST+"/contacto/")
+legacy_info=HTMLAudit()
+legacy_info.feed(legacy_content)
+legacy_ok=legacy_status==200 and legacy_info.canonical==HOST+"/contacto/"
 multipage="/fotografia-inmobiliaria-valencia/" in home and "/contacto/" in home
 sitemap=data["/sitemap.xml"][1]
 try:urls=[e.text for e in ET.fromstring(sitemap).findall(".//{http://www.sitemaps.org/schemas/sitemap/0.9}url/{http://www.sitemaps.org/schemas/sitemap/0.9}loc") if e.text]
 except ET.ParseError:urls=[]
+
+def dates(source):
+    try:
+        return {url.findtext(SITEMAP_NS+"loc"):url.findtext(SITEMAP_NS+"lastmod")
+                for url in ET.fromstring(source).findall(SITEMAP_NS+"url")}
+    except ET.ParseError:
+        return {}
+
+expected_dates=dates((PUBLIC/"sitemap.xml").read_text(encoding="utf-8"))
+published_dates=dates(sitemap)
+sitemap_matches=bool(expected_dates) and published_dates==expected_dates and len(urls)==len(expected_dates)
+def same_date(path):
+    expected=expected_dates.get(HOST+path)
+    return bool(expected) and published_dates.get(HOST+path)==expected
 
 report=[
 "# AKG Photography — auditoría externa",
@@ -60,24 +87,27 @@ report=[
 "El informe muestra HTTP y HTML visible para el robot; no prueba indexación ni ejecución real de JavaScript.",
 "",
 "## Publicación",
+"- Dominio de producción en IONOS: "+HOST,
 "- Home HTTP: "+str(data["/"][0]),
+"- La URL antigua de contacto redirige a la página de IONOS con su URL canónica: "+str(legacy_ok),
+"- URL y fechas del sitemap coinciden con public/sitemap.xml: "+str(sitemap_matches),
 "- Versión multipágina detectada: "+str(multipage),
 "- Sitemap HTTP: "+str(data["/sitemap.xml"][0]),
 "- Número de URL en sitemap: "+str(len(urls)),
 "- robots.txt HTTP: "+str(data["/robots.txt"][0]),
 "- site.js HTTP: "+str(data["/assets/site.js"][0]),
-"- Etiqueta GA4 correcta dentro de site.js: "+str("G-7888FPYJP1" in js),
-"- Home enlaza a site.js: "+str("/assets/site.js" in home),
+"- Script enlazado desde la portada: "+(active_script or "No encontrado"),
+"- Respuesta HTTP del script activo: "+str(script_result[0]),
+"- Etiqueta GA4 correcta en el script activo: "+str("G-7888FPYJP1" in js),
 "- Gestión de consentimiento: "+str("cookieBanner" in js and "getConsent" in js),
 "- Eventos de contacto: "+str("whatsapp_click" in js and "phone_click" in js),
 "",
-"## Páginas comerciales",
+"## Páginas publicadas",
 "| Ruta | HTTP | H1 | Canonical propia | Meta descripción |",
 "|---|---:|---:|:---:|:---:|"
 ]
-anomalies=0
-for path in URLS:
-    if path=="/" or not path.endswith("/") or path.startswith("/public/"):continue
+anomalies=sum([not legacy_ok, not sitemap_matches, script_result[0]!=200])
+for path in PAGES:
     code,html=data[path]
     p=HTMLAudit()
     if code==200:p.feed(html)
@@ -90,15 +120,15 @@ for path in URLS:
 report += ["", "## Mejoras de contenidos (13-10-2026)",
 "- Apartamentos turísticos: checklist y orden de fotos: "+str("Cómo preparar el apartamento antes de la sesión" in data["/fotografia-apartamentos-turisticos-valencia/"][1] and "Orden recomendado de fotografías para un anuncio vacacional" in data["/fotografia-apartamentos-turisticos-valencia/"][1]),
 "- Hoteles: planificación por canal y checklist presupuesto: "+str("Qué imágenes necesita cada canal de reserva" in data["/fotografia-hoteles-valencia/"][1] and "Checklist antes de pedir presupuesto para el hotel" in data["/fotografia-hoteles-valencia/"][1]),
-"- Sitemap con lastmod apartamentos: "+str("https://akg-photography.pages.dev/fotografia-apartamentos-turisticos-valencia/</loc><lastmod>2026-10-13" in sitemap),
-"- Sitemap con lastmod hoteles: "+str("https://akg-photography.pages.dev/fotografia-hoteles-valencia/</loc><lastmod>2026-10-13" in sitemap),
+"- Sitemap con lastmod apartamentos: "+str(same_date("/fotografia-apartamentos-turisticos-valencia/")),
+"- Sitemap con lastmod hoteles: "+str(same_date("/fotografia-hoteles-valencia/")),
 ]
 
 report+=["","## Publicación de mejoras locales (13-10-2026)",
 "- Castellón: ampliación contextual activa: "+str("Cobertura en Castellón y entrega de las imágenes" in data["/fotografia-inmobiliaria-castellon/"][1]),
 "- Sagunto: checklist práctica activa: "+str("Preparación práctica antes del reportaje" in data["/fotografo-inmobiliario-sagunto/"][1]),
-"- Sitemap actualizado Castellón: "+str("https://akg-photography.pages.dev/fotografia-inmobiliaria-castellon/</loc><lastmod>2026-10-13" in sitemap),
-"- Sitemap actualizado Sagunto: "+str("https://akg-photography.pages.dev/fotografo-inmobiliario-sagunto/</loc><lastmod>2026-10-13" in sitemap),
+"- Sitemap actualizado Castellón: "+str(same_date("/fotografia-inmobiliaria-castellon/")),
+"- Sitemap actualizado Sagunto: "+str(same_date("/fotografo-inmobiliario-sagunto/")),
 ]
 
 # Diagnose sitemap fetches with two user agents, recording headers and XML parseability.
@@ -158,7 +188,7 @@ for label, user_agent in agents:
 
 report+=["","## Interpretación",f"- Filas con comprobación incompleta o problema técnico: {anomalies}",
 "- HTTP 429 puede ser bloqueo temporal de robots, no caída.",
-"- Confirmar despliegue Cloudflare desde carpeta public si falta el script activo.",
+"- Verificar el directorio de IONOS y la versión de public/ si falta el script de portada.",
 "- Comprobar el estado de indexación de las URL en Google Search Console.",
 "- Analítica solo se activa con consentimiento; confirmar eventos en GA4 Tiempo real.",
 ]
