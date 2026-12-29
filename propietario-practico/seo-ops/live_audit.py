@@ -1,228 +1,192 @@
-from __future__ import annotations
-
+"""Audita la publicación de Propietario Práctico en Cloudflare Pages."""
 from datetime import datetime, timezone
 from html.parser import HTMLParser
 from pathlib import Path
 from time import sleep
 from urllib.error import HTTPError, URLError
-from urllib.parse import urlsplit
-from urllib.request import Request, urlopen
-import re
+from urllib.parse import urljoin
+from urllib.request import build_opener, HTTPRedirectHandler, Request
 import xml.etree.ElementTree as ET
 
-BASE = "https://proprietariopractico.blogspot.com"
-URLS = [
-    "/2026/09/precio-de-fotografo-inmobiliario-en.html",
-    "/2026/09/checklist-para-preparar-una-vivienda.html",
-    "/2026/09/cerradura-inteligente-para-airbnb-en.html",
-    "/2026/09/fotografia-para-airbnb-en-valencia-que.html",
-    "/2026/09/como-mejorar-un-anuncio-de-airbnb-guia.html",
-    "/2026/09/fotos-para-airbnb-y-booking-guia-para.html",
-    "/2026/09/fotografia-inmobiliaria-con-movil-guia.html",
-    "/2026/09/que-comprar-para-preparar-un-piso-para.html",
-    "/2026/09/como-fotografiar-un-apartamento-pequeno.html",
-    "/2026/09/10-errores-en-fotografia-inmobiliaria.html",
-    "/2026/09/caja-de-llaves-o-cerradura-inteligente.html",
-    "/2026/09/home-staging-barato-mejorar-una.html",
-    "/2026/09/como-hacer-fotos-de-un-piso-para-vender.html",
-    "/2026/09/como-preparar-piso-para-alquilar.html",
-]
+BASE = "https://propietario-practico.pages.dev"
+SITE = Path(__file__).resolve().parents[1]
+GUIDES = ["/guias/" + f.stem for f in sorted((SITE / "guias").glob("*.html"))]
+PATHS = ["/", *GUIDES, "/sobre", "/privacidad", "/cookies"]
+LEGACY = {}
+for row in (SITE / "_redirects").read_text(encoding="utf-8").splitlines():
+    if row.startswith(("/2026/", "/p/")):
+        old, new, code = row.split()
+        if old.endswith(".html") and code == "301":
+            LEGACY[old] = new
 
-def get(url: str) -> tuple[int, str]:
-    # Blogger applies rate limits. No automatic retries after HTTP 429.
-    sleep(3)
-    req = Request(url, headers={
-        "User-Agent": "Mozilla/5.0 (compatible; PropietarioPracticoAudit/1.1)",
-        "Accept-Language": "es-ES,es;q=0.9",
-    })
+
+class FirstResponse(HTTPRedirectHandler):
+    # La primera respuesta permite distinguir una página propia de un reenvío a Blogger.
+    def redirect_request(self, *args, **kwargs):
+        return None
+
+
+http = build_opener(FirstResponse())
+
+
+def get(path):
+    if not path.startswith("/") or path.startswith("//"):
+        raise ValueError("Solo se comprueban rutas locales")
+    req = Request(BASE + path, headers={"User-Agent": "PropietarioPracticoAudit/2.0",
+                                        "Accept-Language": "es-ES,es;q=0.9"})
     try:
-        with urlopen(req, timeout=25) as r:
-            return r.status, r.read().decode("utf-8", "replace")
+        with http.open(req, timeout=12) as res:
+            return res.status, res.read(1000000).decode("utf-8", "replace"), res.headers
     except HTTPError as e:
-        return e.code, e.read().decode("utf-8", "replace")
-    except URLError as e:
-        return 0, str(e)
+        e.close()
+        return e.code, "", e.headers
+    except (URLError, OSError):
+        return 0, "", {}
 
-class PageParser(HTMLParser):
+
+class Page(HTMLParser):
     def __init__(self):
-        super().__init__(convert_charrefs=True)
+        super().__init__()
+        self.h1 = 0
         self.title = ""
-        self.description = ""
-        self.canonical = ""
-        self.robots = ""
-        self.h1 = []
-        self.all_links = []
-        self.body_links = []
-        self.body_imgs = 0
-        self.body_imgs_no_alt = 0
-        self.depth = 0
-        self.article_depth = None
         self.in_title = False
-        self.in_h1 = False
+        self.canon = []
+        self.description = ""
+        self.noindex = False
+        self.links = []
+        self.scripts = []
+        self.in_article = False
+        self.related = set()
+        self.akg = 0
+        self.css = []
 
     def handle_starttag(self, tag, attrs):
-        a = dict(attrs)
-        classes = (a.get("class") or "").split()
-        if tag == "div":
-            self.depth += 1
-            if self.article_depth is None and "post-body" in classes:
-                self.article_depth = self.depth
+        a = {k: v or "" for k, v in attrs}
         if tag == "title":
             self.in_title = True
         if tag == "h1":
-            self.in_h1 = True
-            self.h1.append("")
-        if tag == "meta":
-            name = (a.get("name") or "").lower()
-            if name == "description":
-                self.description = a.get("content") or ""
-            if name == "robots":
-                self.robots = a.get("content") or ""
-        if tag == "link" and "canonical" in (a.get("rel") or "").lower().split():
-            self.canonical = a.get("href") or ""
-        if tag == "a" and a.get("href"):
-            self.all_links.append(a["href"])
-            if self.article_depth is not None:
-                self.body_links.append(a["href"])
-        if tag == "img" and self.article_depth is not None:
-            self.body_imgs += 1
-            if not (a.get("alt") or "").strip():
-                self.body_imgs_no_alt += 1
+            self.h1 += 1
+        if tag == "article":
+            self.in_article = True
+        if tag == "link" and "canonical" in a.get("rel", "").split():
+            self.canon.append(a.get("href"))
+        if tag == "link" and "stylesheet" in a.get("rel", "").split():
+            self.css.append(a.get("href", ""))
+        if tag == "meta" and a.get("name") == "description":
+            self.description = a.get("content", "")
+        if tag == "meta" and a.get("name") == "robots" and "noindex" in a.get("content", "").lower():
+            self.noindex = True
+        if tag == "script" and "src" in a:
+            self.scripts.append(a["src"])
+        if tag == "a" and "href" in a:
+            href = a["href"]
+            self.links.append(href)
+            if self.in_article and href in GUIDES:
+                self.related.add(href)
+            if self.in_article and href.startswith("https://akgfotografia.com/"):
+                self.akg += 1
 
     def handle_endtag(self, tag):
         if tag == "title":
             self.in_title = False
-        if tag == "h1":
-            self.in_h1 = False
-        if tag == "div":
-            if self.article_depth == self.depth:
-                self.article_depth = None
-            self.depth = max(self.depth - 1, 0)
+        elif tag == "article":
+            self.in_article = False
 
     def handle_data(self, text):
         if self.in_title:
             self.title += text
-        if self.in_h1 and self.h1:
-            self.h1[-1] += text
 
-def parse(html: str) -> PageParser:
-    p = PageParser()
-    p.feed(html)
-    return p
 
-def local_article(link: str) -> bool:
-    u = urlsplit(link)
-    return (u.hostname in (None, "proprietariopractico.blogspot.com")
-            and (u.path or "").startswith("/2026/09/"))
+def main():
+    checks = []
 
-def akg(link: str) -> bool:
-    return urlsplit(link).hostname == "akg-photography.pages.dev"
+    def check(label, ok):
+        checks.append((label, bool(ok)))
 
-def safe(s: str) -> str:
-    return re.sub(r"\s+", " ", s).replace("|", "/").strip()
+    # Si Pages sigue desplegando, dar margen antes de iniciar la lectura.
+    for attempt in range(5):
+        home = get("/")
+        if home[0] == 200 and "/guias/como-preparar-piso-para-alquilar" in home[1]:
+            break
+        if home[0] == 429 or attempt == 4:
+            break
+        sleep(8)
 
-lines = [
-    "# Live audit — Propietario Práctico",
-    "",
-    f"Generado: {datetime.now(timezone.utc).isoformat()}",
-    "",
-    "Este informe comprueba el HTML público. No acredita indexación en Google,",
-    "conversiones GA4, ni la apariencia final en pantalla.",
-    "",
-]
-
-home_status, home_html = get(BASE + "/")
-home = parse(home_html) if home_status == 200 else PageParser()
-home_ok = home_status == 200
-robots_status, robots = get(BASE + "/robots.txt")
-sitemap_status, sitemap = get(BASE + "/sitemap.xml")
-
-sitemap_urls = []
-if sitemap_status == 200:
+    robots_code, robots, _ = get("/robots.txt")
+    map_code, xml, _ = get("/sitemap.xml")
     try:
-        root = ET.fromstring(sitemap)
-        sitemap_urls = [
-            (node.text or "").strip()
-            for node in root.findall(".//{*}loc")
-            if node.text and "/2026/" in node.text
-        ]
+        listed = [loc.text for loc in ET.fromstring(xml).findall(".//{*}loc")]
     except ET.ParseError:
-        pass
+        listed = []
+    check("Mapa XML con las 18 URL públicas", map_code == 200 and len(listed) == len(PATHS) == 18
+          and set(listed) == {BASE + p for p in PATHS})
+    check("Robots permite la web y anuncia su mapa", robots_code == 200 and "Allow: /" in robots
+          and "Disallow: /" not in robots and BASE + "/sitemap.xml" in robots)
+    check("Inventario de 14 guías y 3 páginas informativas",
+          len(GUIDES) == 14 and len(LEGACY) == 17 and set(LEGACY.values()) == set(PATHS[1:]))
 
-lines += [
-    "## Disponibilidad y descubrimiento",
-    f"- Inicio HTTP: {home_status}",
-    f"- robots.txt HTTP: {robots_status}",
-    f"- sitemap.xml HTTP: {sitemap_status}",
-    f"- robots declara sitemap: {'sí' if '/sitemap.xml' in robots else 'NO'}",
-    f"- robots permite raíz: {'sí' if 'Allow: /' in robots else 'revisar'}",
-    f"- Artículos en sitemap leído: {len(sitemap_urls)}",
-    f"- Artículos esperados por lista de auditoría: {len(URLS)}",
-    f"- URLs auditadas ausentes del sitemap: {', '.join(p for p in URLS if BASE + p not in sitemap_urls) or 'ninguna'}",
-    "",
-    "## Portada (HTML, no captura de pantalla)",
-    f"- HTTP: {home_status}",
-    f"- Title: {safe(home.title) if home_ok else 'sin comprobar'}",
-    f"- Meta description: {str(len(home.description))+' caracteres' if home_ok else 'sin comprobar'}",
-    f"- H1: {str(len(home.h1))+': '+(', '.join(safe(h) for h in home.h1) or '(no detectado)') if home_ok else 'sin comprobar'}",
-    f"- Canonical propio: {('sí' if home.canonical.rstrip('/') == BASE else 'NO / ausente') if home_ok else 'sin comprobar'}",
-    f"- Enlaces HTML a artículos: {sum(local_article(h) for h in home.all_links) if home_ok else 'sin comprobar'}",
-    f"- Enlaces HTML a AKG: {sum(akg(h) for h in home.all_links) if home_ok else 'sin comprobar'}",
-    f"- Texto 'lead_click' en HTML: {('sí' if 'lead_click' in home_html else 'no detectado') if home_ok else 'sin comprobar'} (NO acredita recepción por GA4)",
-    "",
-    "## Artículos — SEO técnico y enlaces contextuales",
-    "",
-    "| URL | HTTP | Canonical | H1 | Meta (car.) | Enlaces a artículos desde cuerpo | Enlaces AKG desde cuerpo |",
-    "|---|---:|:---:|---:|---:|---:|---:|",
-]
+    rows, bad, titles, count_ok = [], [], set(), 0
+    for path in PATHS:
+        status, html, headers = home if path == "/" else get(path)
+        doc = Page()
+        doc.feed(html)
+        own = doc.canon == [BASE + path]
+        allowed = not doc.noindex and "noindex" not in headers.get("X-Robots-Tag", "").lower()
+        valid = (status == 200 and own and allowed and doc.h1 == 1 and doc.description.strip()
+                 and doc.title.strip() and doc.title not in titles and 'id="pp-preferencias"' in html
+                 and any(x.startswith("/site.js") for x in doc.scripts)
+                 and any(x.startswith("/styles.css") for x in doc.css)
+                 and "googletagmanager.com/gtag" not in html)
+        titles.add(doc.title)
+        if path in GUIDES:
+            valid = valid and len(doc.related) >= 3 and doc.akg >= 1
+        if path == "/":
+            check("Las 14 guías aparecen en portada", set(GUIDES).issubset(doc.links))
+            check("Se conserva la verificación de Google", 'name="google-site-verification"' in html)
+        if valid:
+            count_ok += 1
+        else:
+            bad.append(path)
+        rows.append(f"| [{path}]({BASE}{path}) | {status} | {'Sí' if own else 'No'} | "
+                    f"{doc.h1} | {len(doc.description)} | {len(doc.related) if path in GUIDES else '–'} | "
+                    f"{'OK' if valid else 'Revisar'} |")
+    check("Páginas con respuesta propia, etiquetas y enlaces correctos", count_ok == len(PATHS))
+    js_code, js, _ = get("/site.js")
+    check("JavaScript con la etiqueta de PP, preferencias y evento de contacto",
+          js_code == 200 and all(k in js for k in ("G-6RSQYHEC5G", "lead_click", "pp-analytics-v1")))
+    css_code, css, _ = get("/styles.css")
+    check("Estilos y controles de preferencias", css_code == 200 and ".pp-consent" in css)
+    check("Respuesta 404 para una ruta inexistente", get("/comprobacion-pp-ruta-inexistente")[0] == 404)
 
-failures = []
-rate_limited = []
-missing_meta = []
-low_links = []
-for path in URLS:
-    status, html = get(BASE + path)
-    p = parse(html) if status == 200 else PageParser()
-    own = p.canonical.rstrip("/") == (BASE + path).rstrip("/")
-    context_links = [u for u in p.body_links if local_article(u)]
-    akg_links = [u for u in p.body_links if akg(u)]
-    if status == 429:
-        rate_limited.append(path)
-    elif status != 200 or not own or "noindex" in p.robots.lower():
-        failures.append(path + f" (HTTP {status}, canonical={own}, robots={p.robots})")
-    if status == 200:
-        if not p.description:
-            missing_meta.append(path)
-        if len(context_links) < 3:
-            low_links.append(path)
-    lines.append(
-        f"| {path} | {status} | {('sí' if own else 'NO') if status == 200 else 'sin comprobar'} | "
-        f"{len(p.h1) if status == 200 else '—'} | "
-        f"{len(p.description) if status == 200 else '—'} | "
-        f"{len(context_links) if status == 200 else '—'} | "
-        f"{len(akg_links) if status == 200 else '—'} |"
-    )
+    redirect_rows, redirected = [], 0
+    for old, new in sorted(LEGACY.items()):
+        status, _, headers = get(old)
+        location = urljoin(BASE + old, headers.get("Location", ""))
+        valid = status == 301 and location == BASE + new
+        redirected += int(valid)
+        redirect_rows.append(f"| {old} | {status} | {new} | {'OK' if valid else 'Revisar'} |")
+    check("Redirecciones de las rutas heredadas dentro de Pages", redirected == len(LEGACY) == 17)
+    errors = sum(not ok for _, ok in checks)
+    summary = f"{count_ok}/{len(PATHS)} páginas correctas y {redirected}/{len(LEGACY)} redirecciones correctas"
+    report = [
+        "# Propietario Práctico en Cloudflare Pages", "",
+        f"[Web]({BASE}/) · [Mapa]({BASE}/sitemap.xml) · {datetime.now(timezone.utc):%d/%m/%Y %H:%M UTC}",
+        "", f"**{summary}.**", "",
+        *[f"- {'OK' if ok else 'Revisar'} · {label}" for label, ok in checks],
+        "", "## Páginas públicas", "",
+        "| Página | HTTP | URL canónica propia | H1 | Caracteres de descripción | Guías relacionadas | Estado |",
+        "|---|---:|---|---:|---:|---:|---|", *rows,
+        "", "## Rutas antiguas solicitadas en el dominio de Cloudflare", "",
+        "| Origen en Pages | HTTP | Destino esperado | Estado |", "|---|---:|---|---|", *redirect_rows,
+        "", "Este control lee las respuestas de Cloudflare. La redirección desde el dominio de Blogger requiere una comprobación independiente. La presencia de la etiqueta de Analytics no acredita la recepción de eventos ni la indexación en Google.", "",
+    ]
+    (SITE / "seo-ops" / "LIVE-AUDIT-LATEST.md").write_text("\n".join(report), encoding="utf-8")
+    print(summary)
+    if errors:
+        print(f"::warning::{errors} comprobaciones pendientes. Revisar el informe de PP.")
+    for path in bad:
+        print(f"Revisar {path}")
 
-lines += [
-    "",
-    "## Pendientes y alertas",
-    f"- Alertas HTTP distintas de 429, canonical o noindex: {len(failures)}",
-    f"- Comprobaciones inconclusas por HTTP 429: {len(rate_limited)}",
-    *[f"  - {x}" for x in failures],
-    f"- Artículos sin meta description ENTRE LOS VERIFICADOS (HTTP 200): {len(missing_meta)}",
-    *[f"  - {x}" for x in missing_meta],
-    f"- Artículos con menos de 3 enlaces contextuales ENTRE LOS VERIFICADOS: {len(low_links)}",
-    *[f"  - {x}" for x in low_links],
-    "",
-    "### Límites de este control",
-    "- Un HTTP 429 aislado puede ser rate limiting; no debe tratarse automáticamente como caída.",
-    "- Los enlaces de gadgets en footer no se cuentan como enlaces contextuales dentro del cuerpo del artículo.",
-    "- Los datos GA4/GSC deben comprobarse en sus plataformas; este script no dispone de acceso a esas métricas.",
-    "- El diseño responsive (3/2/1), tarjetas, snippets visibles y eventos JS requieren navegador renderizado.",
-    "",
-]
 
-out = Path("propietario-practico/seo-ops/LIVE-AUDIT-LATEST.md")
-out.write_text("\n".join(lines), encoding="utf-8")
-print(f"Auditoría: {len(URLS)} URLs; alertas HTTP/canonical/noindex={len(failures)}; "
-      f"sin metadescripción={len(missing_meta)}; menos de 3 enlaces={len(low_links)}")
+if __name__ == "__main__":
+    main()
