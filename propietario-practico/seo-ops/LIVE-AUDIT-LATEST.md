@@ -1,6 +1,6 @@
 # Propietario Práctico en Cloudflare Pages
 
-[Web](https://propietario-practico.pages.dev/) · [Mapa](https://propietario-practico.pages.dev/sitemap.xml) · 29/12/2026 22:11 UTC
+[Web](https://propietario-practico.pages.dev/) · [Mapa](https://propietario-practico.pages.dev/sitemap.xml) · 29/12/2026 22:13 UTC
 
 **18/18 páginas correctas y 17/17 redirecciones correctas.**
 
@@ -14,6 +14,14 @@
 - OK · Estilos y controles de preferencias
 - OK · Respuesta 404 para una ruta inexistente
 - OK · Redirecciones de las rutas heredadas dentro de Pages
+- OK · XML del tema para Blogger con 18 destinos y etiquetas canónicas
+
+## Dominio anterior de Blogger
+
+- [Portada](https://proprietariopractico.blogspot.com/) · Sin confirmar (HTTP 302)
+- [Guía de alquiler](https://proprietariopractico.blogspot.com/2026/09/como-preparar-piso-para-alquilar.html) · Sin reenvío HTTP o meta al destino previsto
+
+La validación del archivo XML comprueba su estructura y sus destinos. Solo estas dos consultas revisan el dominio antiguo, sin ejecutar JavaScript.
 
 ## Páginas públicas
 
@@ -60,4 +68,4 @@
 | /p/privacidad_7.html | 301 | /privacidad | OK |
 | /p/sobre-propietario-practico.html | 301 | /sobre | OK |
 
-Este control lee las respuestas de Cloudflare. La redirección desde el dominio de Blogger requiere una comprobación independiente. La presencia de la etiqueta de Analytics no acredita la recepción de eventos ni la indexación en Google.
+La presencia de la etiqueta de Analytics no acredita la recepción de eventos ni la indexación en Google.
