@@ -9,6 +9,7 @@ from urllib.request import build_opener, HTTPRedirectHandler, Request
 import xml.etree.ElementTree as ET
 
 BASE = "https://propietario-practico.pages.dev"
+BLOG = "https://proprietariopractico.blogspot.com"
 SITE = Path(__file__).resolve().parents[1]
 GUIDES = ["/guias/" + f.stem for f in sorted((SITE / "guias").glob("*.html"))]
 PATHS = ["/", *GUIDES, "/sobre", "/privacidad", "/cookies"]
@@ -29,10 +30,10 @@ class FirstResponse(HTTPRedirectHandler):
 http = build_opener(FirstResponse())
 
 
-def get(path):
-    if not path.startswith("/") or path.startswith("//"):
+def get(path, base=BASE):
+    if base not in (BASE, BLOG) or not path.startswith("/") or path.startswith("//"):
         raise ValueError("Solo se comprueban rutas locales")
-    req = Request(BASE + path, headers={"User-Agent": "PropietarioPracticoAudit/2.0",
+    req = Request(base + path, headers={"User-Agent": "PropietarioPracticoAudit/2.0",
                                         "Accept-Language": "es-ES,es;q=0.9"})
     try:
         with http.open(req, timeout=12) as res:
@@ -53,6 +54,7 @@ class Page(HTMLParser):
         self.canon = []
         self.description = ""
         self.noindex = False
+        self.refresh = ""
         self.links = []
         self.scripts = []
         self.in_article = False
@@ -72,6 +74,10 @@ class Page(HTMLParser):
             self.canon.append(a.get("href"))
         if tag == "link" and "stylesheet" in a.get("rel", "").split():
             self.css.append(a.get("href", ""))
+        if tag == "meta" and a.get("http-equiv", "").lower() == "refresh":
+            delay, _, target = a.get("content", "").partition(";")
+            if delay.strip() == "0" and target.strip().lower().startswith("url="):
+                self.refresh = target.strip()[4:].strip().strip("'").strip('"')
         if tag == "meta" and a.get("name") == "description":
             self.description = a.get("content", "")
         if tag == "meta" and a.get("name") == "robots" and "noindex" in a.get("content", "").lower():
@@ -95,6 +101,39 @@ class Page(HTMLParser):
     def handle_data(self, text):
         if self.in_title:
             self.title += text
+
+
+def bridge_check():
+    """Comprueba la copia del tema por separado de la versión activada en Blogger."""
+    try:
+        root = ET.parse(SITE / "blogger-migration" / "PP-Cloudflare.xml").getroot()
+    except (OSError, ET.ParseError):
+        return False
+    expected = {BASE + p for p in PATHS}
+    refresh = [node.get("content") for node in root.findall(".//{*}meta")
+               if node.get("http-equiv") == "refresh"]
+    canon = [node.get("href") for node in root.findall(".//{*}link")
+             if node.get("rel") == "canonical"]
+    conditions = {node.get("cond") for node in root.findall(".//{*}elseif")}
+    return (len(refresh) == len(canon) == len(expected) and set(canon) == expected
+            and set(refresh) == {"0; url=" + u + "?origen=blogger" for u in expected}
+            and all(f'data:blog.canonicalUrl == "{BLOG}{p}"' in conditions for p in LEGACY)
+            and "data:view.isHomepage" in conditions
+            and len(root.findall(".//{*}skin")) == 1
+            and any(widget.get("id") == "Blog1" for widget in root.findall(".//{*}widget")))
+
+
+def blogger_status(old, new):
+    status, html, headers = get(old, BLOG)
+    doc = Page()
+    if status == 200:
+        doc.feed(html)
+    target = headers.get("Location", "") if 300 <= status < 400 else doc.refresh
+    if target and target.partition("?")[0] == BASE + new:
+        return "Reenvío al destino correcto"
+    if status == 200:
+        return "Sin reenvío HTTP o meta al destino previsto"
+    return f"Sin confirmar (HTTP {status})" if status else "Sin respuesta"
 
 
 def main():
@@ -166,6 +205,10 @@ def main():
         redirected += int(valid)
         redirect_rows.append(f"| {old} | {status} | {new} | {'OK' if valid else 'Revisar'} |")
     check("Redirecciones de las rutas heredadas dentro de Pages", redirected == len(LEGACY) == 17)
+    check("XML del tema para Blogger con 18 destinos y etiquetas canónicas", bridge_check())
+    source_home = blogger_status("/", "/")
+    old_guide = "/2026/09/como-preparar-piso-para-alquilar.html"
+    source_guide = blogger_status(old_guide, "/guias/como-preparar-piso-para-alquilar")
     errors = sum(not ok for _, ok in checks)
     summary = f"{count_ok}/{len(PATHS)} páginas correctas y {redirected}/{len(LEGACY)} redirecciones correctas"
     report = [
@@ -173,12 +216,16 @@ def main():
         f"[Web]({BASE}/) · [Mapa]({BASE}/sitemap.xml) · {datetime.now(timezone.utc):%d/%m/%Y %H:%M UTC}",
         "", f"**{summary}.**", "",
         *[f"- {'OK' if ok else 'Revisar'} · {label}" for label, ok in checks],
+        "", "## Dominio anterior de Blogger", "",
+        f"- [Portada]({BLOG}/) · {source_home}",
+        f"- [Guía de alquiler]({BLOG}{old_guide}) · {source_guide}",
+        "", "La validación del archivo XML comprueba su estructura y sus destinos. Solo estas dos consultas revisan el dominio antiguo, sin ejecutar JavaScript.",
         "", "## Páginas públicas", "",
         "| Página | HTTP | URL canónica propia | H1 | Caracteres de descripción | Guías relacionadas | Estado |",
         "|---|---:|---|---:|---:|---:|---|", *rows,
         "", "## Rutas antiguas solicitadas en el dominio de Cloudflare", "",
         "| Origen en Pages | HTTP | Destino esperado | Estado |", "|---|---:|---|---|", *redirect_rows,
-        "", "Este control lee las respuestas de Cloudflare. La redirección desde el dominio de Blogger requiere una comprobación independiente. La presencia de la etiqueta de Analytics no acredita la recepción de eventos ni la indexación en Google.", "",
+        "", "La presencia de la etiqueta de Analytics no acredita la recepción de eventos ni la indexación en Google.", "",
     ]
     (SITE / "seo-ops" / "LIVE-AUDIT-LATEST.md").write_text("\n".join(report), encoding="utf-8")
     print(summary)
