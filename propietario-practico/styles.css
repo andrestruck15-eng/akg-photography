@@ -24,3 +24,35 @@ section{padding:78px 0}.section-head{display:grid;grid-template-columns:.78fr 1.
 @media(max-width:980px){.hero-shell,.local-cta,.feature-main,.section-head{grid-template-columns:1fr}.hero-media{min-height:500px}.section-copy{justify-self:start}.featured-grid{grid-template-columns:1fr}.feature-stack{grid-template-columns:1fr 1fr}.article-grid,.path-grid{grid-template-columns:repeat(2,1fr)}.article-detail{grid-template-columns:1fr}.article-detail>.article-toc{display:none}.trust-inner{grid-template-columns:repeat(2,1fr)}.trust-item:nth-child(2){border-right:0}.trust-item:nth-child(-n+2){border-bottom:1px solid var(--line)}}
 @media(max-width:760px){.navlinks{display:none;position:fixed;top:76px;left:12px;right:12px;padding:18px;background:var(--paper);border:1px solid var(--line);border-radius:20px;box-shadow:var(--shadow);flex-direction:column;align-items:stretch}.navlinks.open{display:flex}.navlinks a{padding:9px 6px}.menu-toggle{display:block}.hero-home{padding-top:22px}.hero-shell{border-radius:26px}.hero-copy{padding:34px 24px}.hero-copy h1{font-size:clamp(2.75rem,14vw,4.6rem)}.hero-media{min-height:380px}.hero-badge{left:14px;right:14px;bottom:14px}.path-grid,.article-grid,.feature-stack,.principles,.footer-grid{grid-template-columns:1fr}.feature-main{display:block}.feature-main .feature-img{min-height:300px}.article-card .thumb{height:230px}.local-media{min-height:320px}.footer-bottom{flex-direction:column}.article-detail{width:min(calc(100% - 28px),760px);padding-top:38px}.article-detail h1{font-size:clamp(2.55rem,12vw,4.4rem)}.related-mini{grid-template-columns:1fr}.trust-inner{grid-template-columns:1fr}.trust-item{border-right:0!important;border-bottom:1px solid var(--line)!important}.trust-item:last-child{border-bottom:0!important}}
 @media(prefers-reduced-motion:reduce){*{scroll-behavior:auto!important;transition:none!important}}
+
+html{scroll-padding-top:96px}
+body{overflow-wrap:break-word}
+.hero-shell>*,.article-detail>*,.path-card,.feature-main>*,.article-card,.wrap>*{min-width:0}
+.article-detail>.article-toc{max-height:calc(100vh - 134px);overflow:auto}
+.article-detail h1,.hero-copy h1,.section-title,.feature-copy h3,.article-card h3,.legal h1{overflow-wrap:anywhere;hyphens:auto}
+.hero-media>img{position:absolute;inset:0}
+.hero-copy h1{font-size:clamp(2.8rem,5.25vw,4.35rem)}
+:focus-visible,.searchbox input:focus-visible{outline:3px solid #b66f4c;outline-offset:3px}
+.legal{max-width:760px}.legal h1{font-size:clamp(2.5rem,7vw,5.6rem)}
+.legal h2{margin:2rem 0 .75rem;font-size:clamp(1.65rem,3vw,2.1rem)}.legal p{font-size:1.04rem}
+.legal code{overflow-wrap:anywhere}
+.pp-settings{color:#c3c4b8;text-align:left;background:none;border:0;padding:0;cursor:pointer;text-decoration:underline;text-underline-offset:.2em}
+.pp-consent{position:fixed;z-index:140;bottom:max(15px,env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);width:min(870px,calc(100% - 28px));display:flex;align-items:center;gap:22px;padding:18px 22px;background:var(--paper);color:var(--ink);border:1px solid var(--line);border-radius:20px;box-shadow:0 10px 40px #1d211b33;max-height:75vh;overflow:auto}
+.pp-consent[hidden],.pp-settings[hidden]{display:none}
+.pp-consent p{font-size:.875rem;line-height:1.5;margin:0}
+.pp-choices{display:flex;gap:8px}
+.pp-choices button{flex:1;background:var(--olive-dark);color:#fff;border:1px solid var(--olive-dark);border-radius:30px;font-weight:650;font-size:.88rem;padding:10px 18px;cursor:pointer;min-height:44px}
+.pp-choices button:hover{background:#202b1e}
+@media(min-width:981px) and (max-width:1150px){.navlinks{gap:12px}.navlinks a{font-size:.82rem}.nav{gap:12px}.article-detail{column-gap:35px}}
+@media(max-width:980px){
+  .navlinks{display:none;position:fixed;inset:76px 12px auto;padding:18px;background:var(--paper);border:1px solid var(--line);border-radius:20px;box-shadow:var(--shadow);flex-direction:column;align-items:stretch;gap:4px;max-height:calc(100dvh - 96px);overflow:auto}
+  .navlinks.open{display:flex}.navlinks a{padding:10px 12px}.menu-toggle{display:block;cursor:pointer}
+  .nav{gap:8px}.hero-copy h1{font-size:clamp(2.5rem,8vw,4.2rem)}
+}
+@media(max-width:760px){
+  .pp-consent{display:block;padding:15px}.pp-choices{margin-top:12px}
+  .hero-copy h1{font-size:clamp(2.25rem,10vw,3.8rem)}
+  .article-detail h1{font-size:clamp(2.2rem,10.3vw,4.2rem)}
+  .article-detail>.article-visual{width:100%}.searchbox{min-width:0;flex-basis:100%}
+  .brand{gap:8px}.brand small{font-size:.58rem}.brand-mark,.menu-toggle{flex-shrink:0}
+}

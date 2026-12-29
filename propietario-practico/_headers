@@ -8,3 +8,9 @@
 
 /*.js
   Cache-Control: public, max-age=3600
+
+/seo-ops/*
+  X-Robots-Tag: noindex, nofollow
+
+/blogger-migration/*
+  X-Robots-Tag: noindex, nofollow
