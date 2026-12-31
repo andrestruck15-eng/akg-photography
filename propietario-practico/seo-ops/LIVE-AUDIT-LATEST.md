@@ -1,6 +1,6 @@
 # Propietario Práctico en Cloudflare Pages
 
-[Web](https://propietario-practico.pages.dev/) · [Mapa](https://propietario-practico.pages.dev/sitemap.xml) · 30/12/2026 12:56 UTC
+[Web](https://propietario-practico.pages.dev/) · [Mapa](https://propietario-practico.pages.dev/sitemap.xml) · 31/12/2026 13:15 UTC
 
 **21/21 páginas correctas y 17/17 redirecciones correctas.**
 
@@ -18,7 +18,7 @@
 
 ## Dominio anterior de Blogger
 
-- [Portada](https://proprietariopractico.blogspot.com/) · Sin confirmar (HTTP 302)
+- [Portada](https://proprietariopractico.blogspot.com/) · Sin reenvío HTTP o meta al destino previsto
 - [Guía de alquiler](https://proprietariopractico.blogspot.com/2026/09/como-preparar-piso-para-alquilar.html) · Sin confirmar (HTTP 302)
 
 La validación del archivo XML comprueba su estructura y sus destinos. Solo estas dos consultas revisan el dominio antiguo, sin ejecutar JavaScript.
