@@ -1,6 +1,6 @@
 # Propietario Práctico en Cloudflare Pages
 
-[Web](https://propietario-practico.pages.dev/) · [Mapa](https://propietario-practico.pages.dev/sitemap.xml) · 01/01/2027 13:46 UTC
+[Web](https://propietario-practico.pages.dev/) · [Mapa](https://propietario-practico.pages.dev/sitemap.xml) · 02/01/2027 12:23 UTC
 
 **21/21 páginas correctas y 17/17 redirecciones correctas.**
 
